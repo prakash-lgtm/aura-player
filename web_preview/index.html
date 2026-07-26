@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuraPlayer - Premium Video & Music Player</title>
+    <!-- Modern Typography & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #090D16;
+            --surface-color: #121826;
+            --surface-variant: #1B2436;
+            --primary: #8B5CF6;
+            --primary-gradient: linear-gradient(135deg, #8B5CF6 0%, #C084FC 100%);
+            --secondary: #10B981;
+            --text-main: #F8FAFC;
+            --text-sub: #94A3B8;
+            --border: rgba(255, 255, 255, 0.08);
+            --glass: rgba(27, 36, 54, 0.7);
+            --card-radius: 20px;
+        }
+
+        body.amoled-mode {
+            --bg-color: #000000;
+            --surface-color: #0A0A0A;
+            --surface-variant: #141414;
+            --glass: rgba(18, 18, 18, 0.85);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        /* Mobile Device Frame Mockup */
+        .device-container {
+            width: 410px;
+            height: 840px;
+            background-color: var(--surface-color);
+            border-radius: 48px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.6), 0 0 0 12px #1E293B, 0 0 0 14px rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        /* Status Bar */
+        .status-bar {
+            height: 44px;
+            padding: 0 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-sub);
+            z-index: 10;
+        }
+
+        /* App Screens Container */
+        .screen-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 0 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateY(15px);
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+
+        /* Top Header */
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+        }
+
+        .app-title {
+            font-size: 24px;
+            font-weight: 800;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            background: var(--surface-variant);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:hover {
+            transform: scale(1.05);
+            background: var(--primary);
+        }
+
+        /* Search Input */
+        .search-box {
+            background: var(--surface-variant);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 12px 0;
+        }
+
+        .search-box input {
+            background: none;
+            border: none;
+            outline: none;
+            color: var(--text-main);
+            font-size: 14px;
+            width: 100%;
+        }
+
+        /* Filter Tabs */
+        .tab-row {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+        .tab-row::-webkit-scrollbar { display: none; }
+
+        .tab-chip {
+            padding: 8px 18px;
+            border-radius: 20px;
+            background: var(--surface-variant);
+            color: var(--text-sub);
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.25s;
+        }
+
+        .tab-chip.active {
+            background: var(--primary-gradient);
+            color: #FFF;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
+        }
+
+        /* Media Item List */
+        .media-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-bottom: 90px;
+        }
+        .media-list::-webkit-scrollbar { display: none; }
+
+        .media-card {
+            background: var(--surface-variant);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .media-card:hover {
+            transform: scale(1.01);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .media-thumb {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: var(--primary-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .media-info {
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .media-title {
+            font-size: 15px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .media-sub {
+            font-size: 12px;
+            color: var(--text-sub);
+            margin-top: 2px;
+        }
+
+        /* Floating MiniPlayer */
+        .mini-player {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            height: 64px;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 20px;
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            cursor: pointer;
+            z-index: 100;
+        }
+
+        /* Audio Player Fullscreen */
+        .player-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+        }
+
+        .artwork-container {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 28px;
+            background: var(--primary-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 20px 0;
+            box-shadow: 0 20px 50px rgba(139, 92, 246, 0.35);
+        }
+
+        .artwork-container span {
+            font-size: 100px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        /* Equalizer Bars Canvas */
+        .visualizer-box {
+            height: 60px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 5px;
+            margin: 15px 0;
+        }
+
+        .bar {
+            width: 6px;
+            background: var(--primary-gradient);
+            border-radius: 4px;
+            height: 15px;
+            transition: height 0.15s ease;
+        }
+
+        /* Controls */
+        .controls-row {
+            display: flex;
+            justify-content: space-evenly;
+            align-items: center;
+            margin-top: 20px;
+        }
+
+        .play-btn-large {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 25px rgba(139, 92, 246, 0.5);
+            cursor: pointer;
+        }
+
+        /* Equalizer Screen Sliders */
+        .eq-sliders {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+            height: 200px;
+            align-items: center;
+            background: var(--surface-variant);
+            padding: 20px;
+            border-radius: 20px;
+        }
+
+        .eq-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            height: 100%;
+        }
+
+        .eq-col input[type=range] {
+            writing-mode: bt-lr;
+            -webkit-appearance: slider-vertical;
+            width: 8px;
+            height: 120px;
+            accent-color: var(--primary);
+        }
+
+        /* Video Overlay */
+        .video-container {
+            width: 100%;
+            height: 100%;
+            background: #000;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gesture-hint {
+            position: absolute;
+            padding: 8px 16px;
+            background: rgba(0,0,0,0.7);
+            border-radius: 20px;
+            color: #FFF;
+            font-size: 12px;
+            top: 20px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Device Container -->
+    <div class="device-container" id="device">
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <span>09:41</span>
+            <div>
+                <span class="material-icons-round" style="font-size: 16px;">wifi</span>
+                <span class="material-icons-round" style="font-size: 16px;">battery_full</span>
+            </div>
+        </div>
+
+        <div class="screen-container">
+            <!-- 1. Library Screen -->
+            <div class="screen active" id="screen-library">
+                <div class="app-header">
+                    <span class="app-title">AuraPlayer</span>
+                    <div class="header-actions">
+                        <div class="icon-btn" onclick="openVault()"><span class="material-icons-round">lock</span></div>
+                        <div class="icon-btn" onclick="switchScreen('screen-settings')"><span class="material-icons-round">settings</span></div>
+                    </div>
+                </div>
+
+                <div class="search-box">
+                    <span class="material-icons-round" style="color: var(--text-sub);">search</span>
+                    <input type="text" placeholder="Search audio, 4K videos, artists..." oninput="filterMedia(this.value)">
+                </div>
+
+                <div class="tab-row">
+                    <div class="tab-chip active" onclick="setTab(this, 'audio')">🎵 Music</div>
+                    <div class="tab-chip" onclick="setTab(this, 'video')">🎬 4K Videos</div>
+                    <div class="tab-chip" onclick="setTab(this, 'playlists')">📑 Playlists</div>
+                    <div class="tab-chip" onclick="setTab(this, 'ai')">🤖 AI Smart</div>
+                </div>
+
+                <div class="media-list" id="media-list-container">
+                    <!-- Media Items populated by JS -->
+                </div>
+
+                <!-- Floating MiniPlayer -->
+                <div class="mini-player" onclick="switchScreen('screen-audio-player')">
+                    <div class="media-thumb" style="width:40px; height:40px;">
+                        <span class="material-icons-round">music_note</span>
+                    </div>
+                    <div class="media-info">
+                        <div class="media-title" id="mini-title">Midnight City</div>
+                        <div class="media-sub" id="mini-sub">M83 • FLAC 96kHz</div>
+                    </div>
+                    <span class="material-icons-round" onclick="event.stopPropagation(); togglePlay();" id="mini-play-icon">pause_circle</span>
+                </div>
+            </div>
+
+            <!-- 2. Fullscreen Audio Player -->
+            <div class="screen" id="screen-audio-player">
+                <div class="player-header">
+                    <div class="icon-btn" onclick="switchScreen('screen-library')"><span class="material-icons-round">expand_more</span></div>
+                    <span style="font-weight: 700;">Now Playing</span>
+                    <div class="icon-btn" onclick="switchScreen('screen-equalizer')"><span class="material-icons-round">equalizer</span></div>
+                </div>
+
+                <div class="artwork-container">
+                    <span class="material-icons-round">graphic_eq</span>
+                </div>
+
+                <div style="text-align: center; margin-top: 10px;">
+                    <div class="media-title" id="player-title" style="font-size: 22px;">Midnight City</div>
+                    <div class="media-sub" id="player-sub" style="font-size: 14px; margin-top: 4px;">M83 — Electronic Album</div>
+                </div>
+
+                <!-- Audio Visualizer Canvas -->
+                <div class="visualizer-box" id="visualizer">
+                    <!-- Dynamic Bars -->
+                </div>
+
+                <!-- Seek Slider -->
+                <div style="margin-top: 15px;">
+                    <input type="range" min="0" max="100" value="35" style="width:100%; accent-color: var(--primary);">
+                    <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-sub); margin-top:6px;">
+                        <span>01:24</span>
+                        <span>04:03</span>
+                    </div>
+                </div>
+
+                <div class="controls-row">
+                    <span class="material-icons-round" style="color:var(--text-sub); cursor:pointer;">shuffle</span>
+                    <span class="material-icons-round" style="font-size:36px; cursor:pointer;">skip_previous</span>
+                    <div class="play-btn-large" onclick="togglePlay()">
+                        <span class="material-icons-round" style="font-size:40px;" id="main-play-icon">pause</span>
+                    </div>
+                    <span class="material-icons-round" style="font-size:36px; cursor:pointer;">skip_next</span>
+                    <span class="material-icons-round" style="color:var(--text-sub); cursor:pointer;">repeat</span>
+                </div>
+            </div>
+
+            <!-- 3. Equalizer Screen -->
+            <div class="screen" id="screen-equalizer">
+                <div class="player-header">
+                    <div class="icon-btn" onclick="switchScreen('screen-audio-player')"><span class="material-icons-round">arrow_back</span></div>
+                    <span style="font-weight: 700;">Audio Equalizer</span>
+                    <span class="material-icons-round" style="color:var(--secondary)">check_circle</span>
+                </div>
+
+                <div style="margin-top:20px; font-weight:700; font-size:14px; color:var(--text-sub);">5-BAND EQ PRESETS</div>
+                <div class="tab-row" style="margin-top:10px;">
+                    <div class="tab-chip active">Custom</div>
+                    <div class="tab-chip">Bass Boost</div>
+                    <div class="tab-chip">Vocal</div>
+                    <div class="tab-chip">Rock</div>
+                </div>
+
+                <div class="eq-sliders">
+                    <div class="eq-col"><span>+6dB</span><input type="range" value="70"><span>60Hz</span></div>
+                    <div class="eq-col"><span>+3dB</span><input type="range" value="55"><span>230Hz</span></div>
+                    <div class="eq-col"><span>0dB</span><input type="range" value="50"><span>910Hz</span></div>
+                    <div class="eq-col"><span>+4dB</span><input type="range" value="62"><span>3.6kHz</span></div>
+                    <div class="eq-col"><span>+8dB</span><input type="range" value="80"><span>14kHz</span></div>
+                </div>
+
+                <div style="background:var(--surface-variant); padding:16px; border-radius:18px; display:flex; flex-direction:column; gap:12px;">
+                    <div style="display:flex; justify-content:space-between;">
+                        <span>Bass Boost</span>
+                        <span style="color:var(--primary); font-weight:700;">75%</span>
+                    </div>
+                    <input type="range" value="75" style="accent-color:var(--primary);">
+
+                    <div style="display:flex; justify-content:space-between; margin-top:8px;">
+                        <span>3D Virtualizer</span>
+                        <span style="color:var(--primary); font-weight:700;">50%</span>
+                    </div>
+                    <input type="range" value="50" style="accent-color:var(--primary);">
+                </div>
+            </div>
+
+            <!-- 4. Video Player -->
+            <div class="screen" id="screen-video-player" style="padding:0;">
+                <div class="video-container">
+                    <div class="gesture-hint">Swipe Left: Brightness | Swipe Right: Volume</div>
+                    <span class="material-icons-round" style="font-size:80px; color:rgba(255,255,255,0.4);">movie</span>
+                    
+                    <div style="position:absolute; top:20px; left:20px; right:20px; display:flex; justify-content:space-between; align-items:center;">
+                        <div class="icon-btn" onclick="switchScreen('screen-library')"><span class="material-icons-round">arrow_back</span></div>
+                        <span style="color:white; font-weight:700;" id="video-title-header">Avatar 3 4K Trailer</span>
+                        <div class="icon-btn"><span class="material-icons-round">subtitles</span></div>
+                    </div>
+
+                    <div style="position:absolute; bottom:20px; left:20px; right:20px;">
+                        <input type="range" value="20" style="width:100%; accent-color:var(--primary);">
+                        <div style="display:flex; justify-content:space-between; color:white; font-size:12px; margin-top:8px;">
+                            <span>00:45</span>
+                            <span>03:20</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Settings Screen -->
+            <div class="screen" id="screen-settings">
+                <div class="player-header">
+                    <div class="icon-btn" onclick="switchScreen('screen-library')"><span class="material-icons-round">arrow_back</span></div>
+                    <span style="font-weight: 700;">Settings</span>
+                    <div></div>
+                </div>
+
+                <div class="media-list" style="margin-top:10px;">
+                    <div class="media-card" onclick="toggleAmoled()">
+                        <span class="material-icons-round" style="color:var(--primary);">dark_mode</span>
+                        <div class="media-info">
+                            <div class="media-title">AMOLED Black Theme</div>
+                            <div class="media-sub">Deep dark mode for battery saving</div>
+                        </div>
+                        <span class="material-icons-round" style="color:var(--secondary)">toggle_on</span>
+                    </div>
+
+                    <div class="media-card" onclick="switchScreen('screen-equalizer')">
+                        <span class="material-icons-round" style="color:var(--primary);">graphic_eq</span>
+                        <div class="media-info">
+                            <div class="media-title">Equalizer Settings</div>
+                            <div class="media-sub">Adjust frequencies & bass boost</div>
+                        </div>
+                        <span class="material-icons-round">chevron_right</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const audioData = [
+            { id: 1, title: 'Midnight City', artist: 'M83 • FLAC 96kHz', isVideo: false },
+            { id: 2, title: 'Starboy', artist: 'The Weeknd • MP3 320kbps', isVideo: false },
+            { id: 3, title: 'Blinding Lights', artist: 'The Weeknd • WAV', isVideo: false },
+            { id: 4, title: 'Get Lucky', artist: 'Daft Punk • FLAC', isVideo: false }
+        ];
+
+        const videoData = [
+            { id: 101, title: 'Avatar 3 4K Official Trailer', artist: '4K Ultra HD • 60 FPS', isVideo: true },
+            { id: 102, title: 'Patagonia Wilderness 8K', artist: 'HDR10+ • Dolby Atmos', isVideo: true }
+        ];
+
+        let isPlaying = true;
+        let activeTab = 'audio';
+
+        function renderMediaList(items) {
+            const container = document.getElementById('media-list-container');
+            container.innerHTML = '';
+            items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'media-card';
+                card.onclick = () => selectMedia(item);
+                card.innerHTML = `
+                    <div class="media-thumb">
+                        <span class="material-icons-round">${item.isVideo ? 'movie' : 'music_note'}</span>
+                    </div>
+                    <div class="media-info">
+                        <div class="media-title">${item.title}</div>
+                        <div class="media-sub">${item.artist}</div>
+                    </div>
+                    <span class="material-icons-round" style="color: var(--text-sub);">favorite_border</span>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function setTab(el, type) {
+            document.querySelectorAll('.tab-chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            activeTab = type;
+            renderMediaList(type === 'video' ? videoData : audioData);
+        }
+
+        function selectMedia(item) {
+            document.getElementById('mini-title').innerText = item.title;
+            document.getElementById('mini-sub').innerText = item.artist;
+            document.getElementById('player-title').innerText = item.title;
+            document.getElementById('player-sub').innerText = item.artist;
+            if (item.isVideo) {
+                document.getElementById('video-title-header').innerText = item.title;
+                switchScreen('screen-video-player');
+            } else {
+                switchScreen('screen-audio-player');
+            }
+        }
+
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function togglePlay() {
+            isPlaying = !isPlaying;
+            document.getElementById('mini-play-icon').innerText = isPlaying ? 'pause_circle' : 'play_circle';
+            document.getElementById('main-play-icon').innerText = isPlaying ? 'pause' : 'play_arrow';
+        }
+
+        function toggleAmoled() {
+            document.body.classList.toggle('amoled-mode');
+        }
+
+        function openVault() {
+            const pin = prompt("Enter 4-Digit Private Vault PIN (Default: 1234):");
+            if (pin === "1234") {
+                alert("🔒 Vault Unlocked! All hidden videos and audio files are securely encrypted with AES-256.");
+            } else if (pin !== null) {
+                alert("❌ Incorrect PIN!");
+            }
+        }
+
+        function filterMedia(query) {
+            const items = activeTab === 'video' ? videoData : audioData;
+            const filtered = items.filter(i => i.title.toLowerCase().includes(query.toLowerCase()));
+            renderMediaList(filtered);
+        }
+
+        // Initialize Visualizer Animation
+        const vis = document.getElementById('visualizer');
+        for (let i = 0; i < 24; i++) {
+            const bar = document.createElement('div');
+            bar.className = 'bar';
+            vis.appendChild(bar);
+        }
+
+        setInterval(() => {
+            if (isPlaying) {
+                document.querySelectorAll('.bar').forEach(bar => {
+                    const h = Math.floor(Math.random() * 45) + 8;
+                    bar.style.height = h + 'px';
+                });
+            }
+        }, 150);
+
+        // Initial render
+        renderMediaList(audioData);
+    </script>
+</body>
+</html>
