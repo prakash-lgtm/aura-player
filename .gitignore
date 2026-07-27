@@ -6,5 +6,9 @@ app/build/
 .idea/
 .vscode/
 local.properties
+keystore.properties
+*.jks
+*.keystore
 *.log
+dist/
 .DS_Store

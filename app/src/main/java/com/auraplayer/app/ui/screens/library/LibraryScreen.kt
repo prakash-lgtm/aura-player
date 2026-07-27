@@ -9,9 +9,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -20,7 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.auraplayer.app.data.local.entity.MediaItemEntity
 import com.auraplayer.app.ui.screens.home.formatDuration
@@ -31,17 +34,38 @@ import com.auraplayer.app.ui.viewmodel.LibraryViewModel
 fun LibraryScreen(
     onPlayAudio: (MediaItemEntity) -> Unit,
     onPlayVideo: (MediaItemEntity) -> Unit,
+    onRequestScan: () -> Unit,
+    onOpenDocument: () -> Unit,
+    onAddFolder: () -> Unit,
     vm: LibraryViewModel = hiltViewModel()
 ) {
-    val query by vm.searchQuery.collectAsState()
-    val selectedTab by vm.selectedTab.collectAsState()
-    val filteredAudio by vm.filteredAudio.collectAsState()
-    val filteredVideo by vm.filteredVideo.collectAsState()
-    val albums by vm.albums.collectAsState()
-    val artists by vm.artists.collectAsState()
-    val genres by vm.genres.collectAsState()
-    val folders by vm.folders.collectAsState()
-    val isRefreshing by vm.isRefreshing.collectAsState()
+    val query by vm.searchQuery.collectAsStateWithLifecycle()
+    val selectedTab by vm.selectedTab.collectAsStateWithLifecycle()
+    val filteredAudio by vm.filteredAudio.collectAsStateWithLifecycle()
+    val filteredVideo by vm.filteredVideo.collectAsStateWithLifecycle()
+    val albums by vm.albums.collectAsStateWithLifecycle()
+    val artists by vm.artists.collectAsStateWithLifecycle()
+    val genres by vm.genres.collectAsStateWithLifecycle()
+    val folders by vm.folders.collectAsStateWithLifecycle()
+    val folderSourceUris by vm.folderSourceUris.collectAsStateWithLifecycle()
+    val isRefreshing by vm.isRefreshing.collectAsStateWithLifecycle()
+    var showFolderSources by rememberSaveable { mutableStateOf(false) }
+    var selectedGroup by rememberSaveable(selectedTab) { mutableStateOf<String?>(null) }
+    val selectedGroupFlow = remember(selectedTab, selectedGroup) {
+        val label = selectedGroup
+        if (label == null) {
+            kotlinx.coroutines.flow.flowOf(emptyList())
+        } else {
+            when (selectedTab) {
+                2 -> vm.getAlbumMedia(label)
+                3 -> vm.getArtistMedia(label)
+                4 -> vm.getGenreMedia(label)
+                5 -> vm.getFolderMedia(label)
+                else -> kotlinx.coroutines.flow.flowOf(emptyList())
+            }
+        }
+    }
+    val selectedGroupItems by selectedGroupFlow.collectAsStateWithLifecycle(emptyList())
 
     val tabs = listOf(
         Pair("Songs", Icons.Default.MusicNote),
@@ -58,18 +82,21 @@ fun LibraryScreen(
                 TopAppBar(
                     title = { Text("Library", fontWeight = FontWeight.Bold) },
                     actions = {
-                        IconButton(onClick = { vm.refresh() }) {
+                        IconButton(onClick = onOpenDocument) {
+                            Icon(Icons.Default.FileOpen, "Open media file")
+                        }
+                        IconButton(onClick = { showFolderSources = true }) {
+                            Icon(Icons.Default.CreateNewFolder, "Add media folder")
+                        }
+                        IconButton(onClick = onRequestScan) {
                             if (isRefreshing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                            else Icon(Icons.Default.Refresh, "Scan")
+                            else Icon(Icons.Default.Refresh, "Scan media library")
                         }
                     }
                 )
-                SearchBar(
-                    query = query,
-                    onQueryChange = { vm.setSearch(it) },
-                    onSearch = {},
-                    active = false,
-                    onActiveChange = {},
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = vm::setSearch,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     placeholder = { Text("Search songs, artists, albums…") },
                     leadingIcon = { Icon(Icons.Default.Search, null) },
@@ -77,9 +104,10 @@ fun LibraryScreen(
                         if (query.isNotEmpty()) IconButton(onClick = { vm.setSearch("") }) {
                             Icon(Icons.Default.Close, null)
                         }
-                    }
-                ) {}
-                ScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 8.dp) {
+                    },
+                    singleLine = true
+                )
+                PrimaryScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 8.dp) {
                     tabs.forEachIndexed { idx, (label, icon) ->
                         Tab(selected = selectedTab == idx, onClick = { vm.setTab(idx) },
                             text = { Text(label, fontSize = 12.sp) },
@@ -94,12 +122,105 @@ fun LibraryScreen(
             when (selectedTab) {
                 0 -> AudioListTab(filteredAudio, onPlayAudio, vm)
                 1 -> VideoListTab(filteredVideo, onPlayVideo)
-                2 -> GroupTab(albums, Icons.Default.Album) {}
-                3 -> GroupTab(artists, Icons.Default.Person) {}
-                4 -> GroupTab(genres, Icons.Default.Category) {}
-                5 -> GroupTab(folders, Icons.Default.Folder) {}
+                2 -> selectedGroup?.let { label ->
+                    GroupMediaTab(
+                        title = label,
+                        items = selectedGroupItems.filterByQuery(query),
+                        onBack = { selectedGroup = null },
+                        onPlayAudio = onPlayAudio,
+                        onPlayVideo = onPlayVideo,
+                        vm = vm
+                    )
+                } ?: GroupTab(albums, Icons.Default.Album) { selectedGroup = it }
+                3 -> selectedGroup?.let { label ->
+                    GroupMediaTab(
+                        title = label,
+                        items = selectedGroupItems.filterByQuery(query),
+                        onBack = { selectedGroup = null },
+                        onPlayAudio = onPlayAudio,
+                        onPlayVideo = onPlayVideo,
+                        vm = vm
+                    )
+                } ?: GroupTab(artists, Icons.Default.Person) { selectedGroup = it }
+                4 -> selectedGroup?.let { label ->
+                    GroupMediaTab(
+                        title = label,
+                        items = selectedGroupItems.filterByQuery(query),
+                        onBack = { selectedGroup = null },
+                        onPlayAudio = onPlayAudio,
+                        onPlayVideo = onPlayVideo,
+                        vm = vm
+                    )
+                } ?: GroupTab(genres, Icons.Default.Category) { selectedGroup = it }
+                5 -> selectedGroup?.let { label ->
+                    GroupMediaTab(
+                        title = label,
+                        items = selectedGroupItems.filterByQuery(query),
+                        onBack = { selectedGroup = null },
+                        onPlayAudio = onPlayAudio,
+                        onPlayVideo = onPlayVideo,
+                        vm = vm
+                    )
+                } ?: GroupTab(folders, Icons.Default.Folder) { selectedGroup = it }
             }
         }
+    }
+
+    if (showFolderSources) {
+        AlertDialog(
+            onDismissRequest = { showFolderSources = false },
+            title = { Text("Media folders") },
+            text = {
+                if (folderSourceUris.isEmpty()) {
+                    Text(
+                        "No folders have been added. AuraPlayer only scans a folder " +
+                            "after you select it."
+                    )
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                        items(folderSourceUris, key = { it.toString() }) { uri ->
+                            ListItem(
+                                headlineContent = {
+                                    Text(
+                                        uri.lastPathSegment ?: "Selected folder",
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
+                                leadingContent = {
+                                    Icon(Icons.Default.Folder, contentDescription = null)
+                                },
+                                trailingContent = {
+                                    IconButton(onClick = {
+                                        vm.removeFolderSource(uri)
+                                    }) {
+                                        Icon(
+                                            Icons.Default.DeleteOutline,
+                                            contentDescription = "Remove folder"
+                                        )
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showFolderSources = false
+                        onAddFolder()
+                    }
+                ) {
+                    Text("Add folder")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showFolderSources = false }) {
+                    Text("Done")
+                }
+            }
+        )
     }
 }
 
@@ -220,6 +341,58 @@ fun GroupTab(items: List<String>, icon: androidx.compose.ui.graphics.vector.Imag
                 HorizontalDivider(thickness = 0.5.dp)
             }
         }
+    }
+}
+
+@Composable
+private fun GroupMediaTab(
+    title: String,
+    items: List<MediaItemEntity>,
+    onBack: () -> Unit,
+    onPlayAudio: (MediaItemEntity) -> Unit,
+    onPlayVideo: (MediaItemEntity) -> Unit,
+    vm: LibraryViewModel
+) {
+    Column(Modifier.fillMaxSize()) {
+        ListItem(
+            headlineContent = {
+                Text(title, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            },
+            supportingContent = { Text("${items.size} media item(s)") },
+            leadingContent = {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to groups")
+                }
+            }
+        )
+        HorizontalDivider()
+        if (items.isEmpty()) {
+            EmptyTab("No available media remains in this group.")
+        } else {
+            LazyColumn {
+                items(items, key = { it.id }) { item ->
+                    if (item.isVideo) {
+                        VideoListItem(item) { onPlayVideo(item) }
+                    } else {
+                        AudioListItem(
+                            item = item,
+                            onPlay = { onPlayAudio(item) },
+                            onFavorite = { vm.toggleFavorite(item) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun List<MediaItemEntity>.filterByQuery(query: String): List<MediaItemEntity> {
+    if (query.isBlank()) return this
+    return filter { item ->
+        item.title.contains(query, ignoreCase = true) ||
+            item.artist.contains(query, ignoreCase = true) ||
+            item.album.contains(query, ignoreCase = true) ||
+            item.folderName.contains(query, ignoreCase = true)
     }
 }
 

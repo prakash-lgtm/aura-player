@@ -13,8 +13,8 @@ data class MediaItemEntity(
     val genre: String = "Unknown Genre",
     val durationMs: Long = 0L,
     val sizeBytes: Long = 0L,
-    val format: String = "mp3",
-    val mimeType: String = "audio/mpeg",
+    val format: String = "Unknown",
+    val mimeType: String = "application/octet-stream",
     val isVideo: Boolean = false,
     val width: Int = 0,
     val height: Int = 0,
@@ -28,9 +28,18 @@ data class MediaItemEntity(
     val isHidden: Boolean = false,
     val albumArtUri: String? = null,
     val lyrics: String? = null,
-    val sampleRateHz: Int = 44100,
-    val bitDepth: Int = 16,
-    val bitrateKbps: Int = 320,
+    val sampleRateHz: Int = 0,
+    val bitDepth: Int = 0,
+    val bitrateKbps: Int = 0,
     val isHiRes: Boolean = false,
-    val isLossless: Boolean = false
-)
+    val isLossless: Boolean = false,
+    val sourceId: String = "legacy",
+    val availability: String = AVAILABILITY_AVAILABLE,
+    val scanGeneration: String = ""
+) {
+    companion object {
+        const val AVAILABILITY_AVAILABLE = "AVAILABLE"
+        const val AVAILABILITY_MISSING = "MISSING"
+        const val AVAILABILITY_ACCESS_REVOKED = "ACCESS_REVOKED"
+    }
+}

@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,7 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import com.auraplayer.app.data.local.entity.MediaItemEntity
@@ -41,17 +43,15 @@ fun HomeScreen(
     onPlayAudio: (MediaItemEntity) -> Unit,
     onPlayVideo: (MediaItemEntity) -> Unit,
     onNavigateToLibrary: () -> Unit,
+    onRequestScan: () -> Unit,
     vm: LibraryViewModel = hiltViewModel()
 ) {
-    val recentlyPlayed   by vm.recentlyPlayed.collectAsState()
-    val favorites        by vm.favorites.collectAsState()
-    val recentlyAdded    by vm.recentlyAdded.collectAsState()
-    val mostPlayed       by vm.mostPlayed.collectAsState()
-    val continueWatching by vm.continueWatching.collectAsState()
-    val isRefreshing     by vm.isRefreshing.collectAsState()
-    val message          by vm.message.collectAsState()
-
-    LaunchedEffect(Unit) { if (recentlyPlayed.isEmpty() && favorites.isEmpty()) vm.refresh() }
+    val recentlyPlayed by vm.recentlyPlayed.collectAsStateWithLifecycle()
+    val favorites by vm.favorites.collectAsStateWithLifecycle()
+    val recentlyAdded by vm.recentlyAdded.collectAsStateWithLifecycle()
+    val mostPlayed by vm.mostPlayed.collectAsStateWithLifecycle()
+    val continueWatching by vm.continueWatching.collectAsStateWithLifecycle()
+    val isRefreshing by vm.isRefreshing.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -67,17 +67,13 @@ fun HomeScreen(
                     if (isRefreshing) {
                         CircularProgressIndicator(Modifier.size(24.dp).padding(end = 8.dp), strokeWidth = 2.dp)
                     } else {
-                        IconButton(onClick = vm::refresh) { Icon(Icons.Default.Refresh, null) }
+                        IconButton(onClick = onRequestScan) {
+                            Icon(Icons.Default.Refresh, "Scan media library")
+                        }
                     }
                     IconButton(onClick = onNavigateToLibrary) { Icon(Icons.Default.Search, null) }
                 }
             )
-        },
-        snackbarHost = {
-            message?.let { msg ->
-                LaunchedEffect(msg) { vm.dismissMessage() }
-                SnackbarHost(remember { SnackbarHostState() })
-            }
         }
     ) { padding ->
         LazyColumn(contentPadding = padding, modifier = Modifier.fillMaxSize()) {
@@ -137,7 +133,10 @@ fun HomeScreen(
             // Most Played
             if (mostPlayed.isNotEmpty()) {
                 item {
-                    AnimatedSectionHeader("Most Played", Icons.Default.TrendingUp)
+                    AnimatedSectionHeader(
+                        "Most Played",
+                        Icons.AutoMirrored.Filled.TrendingUp
+                    )
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(mostPlayed.take(15)) { item ->
                             AnimatedCard { MediaCard(item) { if (item.isVideo) onPlayVideo(item) else onPlayAudio(item) } }
@@ -148,7 +147,7 @@ fun HomeScreen(
             }
 
             if (recentlyPlayed.isEmpty() && mostPlayed.isEmpty() && favorites.isEmpty() && recentlyAdded.isEmpty()) {
-                item { EmptyHomeState(isRefreshing, vm::refresh) }
+                item { EmptyHomeState(isRefreshing, onRequestScan) }
             }
         }
     }

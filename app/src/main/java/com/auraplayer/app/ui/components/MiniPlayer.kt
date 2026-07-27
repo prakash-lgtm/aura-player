@@ -16,6 +16,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.auraplayer.app.service.AudioPlayerController
@@ -25,10 +26,10 @@ fun MiniPlayer(
     playerController: AudioPlayerController,
     onExpand: () -> Unit
 ) {
-    val currentMedia by playerController.currentMedia.collectAsState()
-    val isPlaying by playerController.isPlaying.collectAsState()
-    val currentPos by playerController.currentPosition.collectAsState()
-    val duration by playerController.duration.collectAsState()
+    val currentMedia by playerController.currentMedia.collectAsStateWithLifecycle()
+    val isPlaying by playerController.isPlaying.collectAsStateWithLifecycle()
+    val currentPos by playerController.currentPosition.collectAsStateWithLifecycle()
+    val duration by playerController.duration.collectAsStateWithLifecycle()
 
     AnimatedVisibility(
         visible = currentMedia != null,

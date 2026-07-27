@@ -1,141 +1,158 @@
 package com.auraplayer.app.ui.screens.settings
 
-import androidx.compose.foundation.layout.*
+import android.os.Build
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.auraplayer.app.BuildConfig
+import com.auraplayer.app.data.settings.ThemeMode
+import com.auraplayer.app.ui.viewmodel.SettingsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen() {
-    var darkMode by remember { mutableStateOf(true) }
-    var gaplessPlayback by remember { mutableStateOf(true) }
-    var crossfade by remember { mutableStateOf(false) }
-    var crossfadeDuration by remember { mutableStateOf(3f) }
-    var volumeNorm by remember { mutableStateOf(false) }
-    var wifiOnlyDownload by remember { mutableStateOf(true) }
-    var pinProtection by remember { mutableStateOf(false) }
-    var dataSaver by remember { mutableStateOf(false) }
-    var batterySaver by remember { mutableStateOf(false) }
+fun SettingsScreen(
+    viewModel: SettingsViewModel = hiltViewModel()
+) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Settings", fontWeight = FontWeight.Bold) }) }
+        topBar = {
+            TopAppBar(title = { Text("Settings", fontWeight = FontWeight.Bold) })
+        }
     ) { padding ->
         LazyColumn(contentPadding = padding) {
-
-            // --- Appearance ---
             item { SettingsSectionHeader("Appearance") }
             item {
-                SwitchSettingItem(
-                    icon = Icons.Default.DarkMode, title = "Dark Mode",
-                    subtitle = "Use dark theme throughout the app",
-                    checked = darkMode, onCheckedChange = { darkMode = it }
-                )
-            }
-            item { HorizontalDivider() }
-
-            // --- Playback ---
-            item { SettingsSectionHeader("Playback") }
-            item {
-                SwitchSettingItem(
-                    icon = Icons.Default.Stream, title = "Gapless Playback",
-                    subtitle = "Remove silence between tracks",
-                    checked = gaplessPlayback, onCheckedChange = { gaplessPlayback = it }
-                )
-            }
-            item {
-                SwitchSettingItem(
-                    icon = Icons.Default.Tune, title = "Crossfade",
-                    subtitle = "Blend tracks smoothly",
-                    checked = crossfade, onCheckedChange = { crossfade = it }
-                )
-            }
-            if (crossfade) {
-                item {
-                    Column(Modifier.padding(horizontal = 56.dp, vertical = 4.dp)) {
-                        Text("Crossfade: ${crossfadeDuration.toInt()}s", fontSize = 12.sp)
-                        Slider(value = crossfadeDuration, onValueChange = { crossfadeDuration = it }, valueRange = 1f..10f, steps = 8)
+                ListItem(
+                    headlineContent = {
+                        Text("Theme", fontWeight = FontWeight.Medium)
+                    },
+                    supportingContent = {
+                        Column {
+                            ThemeMode.entries.forEach { mode ->
+                                val label = when (mode) {
+                                    ThemeMode.SYSTEM -> "Use device setting"
+                                    ThemeMode.LIGHT -> "Light"
+                                    ThemeMode.DARK -> "Dark"
+                                }
+                                ListItem(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { viewModel.setThemeMode(mode) },
+                                    headlineContent = { Text(label) },
+                                    leadingContent = {
+                                        RadioButton(
+                                            selected = settings.themeMode == mode,
+                                            onClick = { viewModel.setThemeMode(mode) }
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    },
+                    leadingContent = {
+                        Icon(
+                            Icons.Default.DarkMode,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
                     }
+                )
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                item {
+                    ListItem(
+                        headlineContent = {
+                            Text("Dynamic color", fontWeight = FontWeight.Medium)
+                        },
+                        supportingContent = {
+                            Text("Use colors from your device wallpaper", fontSize = 12.sp)
+                        },
+                        leadingContent = {
+                            Icon(
+                                Icons.Default.Palette,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        trailingContent = {
+                            Switch(
+                                checked = settings.dynamicColor,
+                                onCheckedChange = viewModel::setDynamicColor
+                            )
+                        }
+                    )
                 }
             }
-            item {
-                SwitchSettingItem(
-                    icon = Icons.Default.GraphicEq, title = "Volume Normalization",
-                    subtitle = "Normalize loudness across tracks",
-                    checked = volumeNorm, onCheckedChange = { volumeNorm = it }
-                )
-            }
-            item { HorizontalDivider() }
 
-            // --- Downloads ---
-            item { SettingsSectionHeader("Downloads") }
-            item {
-                SwitchSettingItem(
-                    icon = Icons.Default.Wifi, title = "Wi-Fi Only Downloads",
-                    subtitle = "Download only on Wi-Fi networks",
-                    checked = wifiOnlyDownload, onCheckedChange = { wifiOnlyDownload = it }
-                )
-            }
             item { HorizontalDivider() }
-
-            // --- Privacy & Security ---
-            item { SettingsSectionHeader("Privacy & Security") }
+            item { SettingsSectionHeader("Privacy") }
             item {
-                SwitchSettingItem(
-                    icon = Icons.Default.Lock, title = "PIN Protection",
-                    subtitle = "Require PIN to access the app",
-                    checked = pinProtection, onCheckedChange = { pinProtection = it }
+                ListItem(
+                    headlineContent = {
+                        Text("Local-first media library", fontWeight = FontWeight.Medium)
+                    },
+                    supportingContent = {
+                        Text(
+                            "This build has no Internet permission. Media metadata, playlists, " +
+                                "history, and settings remain on this device.",
+                            fontSize = 12.sp
+                        )
+                    },
+                    leadingContent = {
+                        Icon(
+                            Icons.Default.Security,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 )
             }
+
             item { HorizontalDivider() }
-
-            // --- Performance ---
-            item { SettingsSectionHeader("Performance") }
-            item {
-                SwitchSettingItem(
-                    icon = Icons.Default.DataSaverOff, title = "Data Saver",
-                    subtitle = "Reduce data usage for streaming",
-                    checked = dataSaver, onCheckedChange = { dataSaver = it }
-                )
-            }
-            item {
-                SwitchSettingItem(
-                    icon = Icons.Default.BatteryChargingFull, title = "Battery Optimization",
-                    subtitle = "Limit background processing",
-                    checked = batterySaver, onCheckedChange = { batterySaver = it }
-                )
-            }
-            item { HorizontalDivider() }
-
-            // --- About ---
             item { SettingsSectionHeader("About") }
             item {
                 ListItem(
-                    headlineContent = { Text("AuraPlayer", fontWeight = FontWeight.SemiBold) },
-                    supportingContent = { Text("Version 1.0.0 — Premium All-in-One Media Player") },
-                    leadingContent = { Icon(Icons.Default.Info, null, tint = MaterialTheme.colorScheme.primary) }
-                )
-            }
-            item {
-                ListItem(
-                    headlineContent = { Text("Developer", fontWeight = FontWeight.Medium) },
-                    supportingContent = { Text("Prakash") },
-                    leadingContent = { Icon(Icons.Default.Person, null, tint = MaterialTheme.colorScheme.primary) }
-                )
-            }
-            item {
-                ListItem(
-                    headlineContent = { Text("Contact Email", fontWeight = FontWeight.Medium) },
-                    supportingContent = { Text("prakash@kvgce.ac.in") },
-                    leadingContent = { Icon(Icons.Default.Email, null, tint = MaterialTheme.colorScheme.primary) }
+                    headlineContent = {
+                        Text("AuraPlayer", fontWeight = FontWeight.SemiBold)
+                    },
+                    supportingContent = {
+                        Text(
+                            "Version ${BuildConfig.VERSION_NAME} • Local audio and video player"
+                        )
+                    },
+                    leadingContent = {
+                        Icon(
+                            Icons.Default.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 )
             }
         }
@@ -143,24 +160,12 @@ fun SettingsScreen() {
 }
 
 @Composable
-fun SettingsSectionHeader(title: String) {
+private fun SettingsSectionHeader(title: String) {
     Text(
-        title, fontWeight = FontWeight.SemiBold, fontSize = 12.sp,
+        text = title,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 12.sp,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp)
-    )
-}
-
-@Composable
-fun SwitchSettingItem(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String, subtitle: String,
-    checked: Boolean, onCheckedChange: (Boolean) -> Unit
-) {
-    ListItem(
-        headlineContent = { Text(title, fontWeight = FontWeight.Medium) },
-        supportingContent = { Text(subtitle, fontSize = 12.sp) },
-        leadingContent = { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) },
-        trailingContent = { Switch(checked = checked, onCheckedChange = onCheckedChange) }
     )
 }
