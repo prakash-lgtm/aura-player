@@ -1,6 +1,6 @@
 # AuraPlayer Development Documentation
 
-Last reviewed: 2026-07-26
+Last reviewed: 2026-07-27
 
 This directory is the engineering source of truth for AuraPlayer. It separates:
 
@@ -9,7 +9,11 @@ This directory is the engineering source of truth for AuraPlayer. It separates:
 - **DEFERRED** — useful work that is intentionally outside the first production release.
 - **REJECTED** — behavior or claims that must not be shipped.
 
-The current repository is a prototype. A feature shown in the UI or `web_preview` is not considered implemented unless it is connected to production code, persists correctly, handles errors, and passes the acceptance tests in this documentation.
+Parts 1-15 record the initial audit and target design. Part 16 is the current
+implementation record and takes precedence where the original assessment uses
+the word "current." A feature shown in the UI or `web_preview` is not
+considered implemented unless it is connected to production code, persists
+correctly, handles errors, and has appropriate verification.
 
 ## Document index
 
@@ -30,10 +34,16 @@ The current repository is a prototype. A feature shown in the UI or `web_preview
 | 13 | [Build, release, and operations](13-build-release-operations.md) | Defines reproducible builds, signing, CI, Play distribution, observability, and incident handling. |
 | 14 | [Backlog and acceptance criteria](14-backlog-acceptance.md) | Provides epics, user stories, priorities, and the project-wide Definition of Done. |
 | 15 | [Decisions and open questions](15-decisions-open-questions.md) | Records architectural decisions still required before broad-format development begins. |
+| 16 | [Implementation completion report](16-implementation-completion-report.md) | Records what is now implemented, what was verified, and what is still an external release gate. |
+| 17 | [Release handoff checklist](17-release-handoff-checklist.md) | Gives the owner the exact signing, device, media-corpus, security, policy, and Play release order. |
+| 18 | [Privacy policy draft](18-privacy-policy-draft.md) | Provides a release-review draft that must be completed with publisher contact and store disclosures. |
 
 ## Recommended reading order
 
-New contributors should read Parts 1, 2, 5, 6, 11, and 12 before changing playback code. Anyone working on release engineering must also read Parts 7, 8, and 13. The fake vault and simulated web preview must not be used as requirements.
+New contributors should first read Parts 1, 5, 6, 12, 16, and 17. Anyone
+working on release engineering must also read Parts 7, 8, 13, and 18. Part 2
+is the historical baseline explaining why the repair was needed. The simulated
+web preview must not be used as an implementation requirement.
 
 ## Documentation maintenance rules
 
@@ -42,4 +52,3 @@ New contributors should read Parts 1, 2, 5, 6, 11, and 12 before changing playba
 3. Record decoder support using container, video codec, audio codec, profile, resolution, frame rate, bit depth, HDR type, and device—not only a filename extension.
 4. Do not publish percentage-based format claims without a versioned test corpus and published calculation.
 5. Add irreversible or security-sensitive decisions to Part 15 before implementation.
-

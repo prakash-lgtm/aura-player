@@ -25,8 +25,9 @@ object AppModule {
     fun providePlaylistDao(db: AuraDatabase): PlaylistDao = db.playlistDao()
 
     @Provides @Singleton
-    fun provideDownloadDao(db: AuraDatabase): DownloadDao = db.downloadDao()
+    fun provideVaultDao(db: AuraDatabase): VaultDao = db.vaultDao()
 
     @Provides @Singleton
-    fun provideVaultDao(db: AuraDatabase): VaultDao = db.vaultDao()
+    fun providePlaybackStateDao(db: AuraDatabase): PlaybackStateDao =
+        db.playbackStateDao()
 }

@@ -1,5 +1,10 @@
 # Part 2 — Current-State Assessment
 
+> Historical baseline: this assessment describes the source before the
+> 2026-07-27 repair. It is intentionally retained as audit evidence. For the
+> checked-in implementation and verification status, use
+> [Part 16](16-implementation-completion-report.md).
+
 ## 1. Summary
 
 **Classification:** UI-rich Android prototype  
@@ -150,4 +155,3 @@ The reviewed source contains no obvious data exfiltration, malicious URL, packag
 ## 8. Baseline conclusion
 
 The current UI can be reused selectively. The playback lifecycle, scanner, permission flow, service ownership, security claims, release process, and tests require production engineering. Development should follow Part 11 rather than adding more visible feature switches.
-

@@ -1,5 +1,10 @@
 # Part 6 — Playback, Formats, and Decoder Strategy
 
+> Implementation update: AuraPlayer now uses Media3 1.10.1, one
+> service-owned player, decoder fallback, and actual decoder diagnostics. No
+> bundled VLC/FFmpeg software-video engine has been added. See
+> [Part 16](16-implementation-completion-report.md) for the verified state.
+
 ## 1. Why “format support” needs precise language
 
 A media file is a stack:
@@ -16,7 +21,7 @@ Examples:
 
 Support must be recorded for the complete combination. Scanning a MIME type does not prove it can be decoded.
 
-## 2. Current engine behavior
+## 2. Original engine behavior (pre-repair baseline)
 
 The Android source uses Media3 1.2.1.
 
@@ -259,4 +264,3 @@ Marketing must derive claims from these tiers.
 - MX Player explanation of HW versus HW+: https://support.mxplayer.in/support/solutions/articles/43000608821-what-are-the-differences-between-hw-and-hw-
 - VideoLAN Android/VLC capability overview: https://www.videolan.org/vlc/download-android.html
 - Google Play device/network abuse policy: https://support.google.com/googleplay/android-developer/answer/16559646
-

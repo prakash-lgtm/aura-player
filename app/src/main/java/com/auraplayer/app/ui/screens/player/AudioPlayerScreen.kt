@@ -1,40 +1,81 @@
 package com.auraplayer.app.ui.screens.player
 
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
-import com.auraplayer.app.data.local.entity.MediaItemEntity
 import com.auraplayer.app.service.AudioPlayerController
 import com.auraplayer.app.service.RepeatMode
 import com.auraplayer.app.ui.screens.home.formatDuration
-import kotlinx.coroutines.flow.collectLatest
-import kotlin.math.absoluteValue
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,305 +83,403 @@ fun AudioPlayerScreen(
     playerController: AudioPlayerController,
     onBack: () -> Unit
 ) {
-    val currentMedia by playerController.currentMedia.collectAsState()
-    val isPlaying by playerController.isPlaying.collectAsState()
-    val currentPos by playerController.currentPosition.collectAsState()
-    val duration by playerController.duration.collectAsState()
-    val isShuffle by playerController.isShuffle.collectAsState()
-    val repeatMode by playerController.repeatMode.collectAsState()
-    val speed by playerController.speed.collectAsState()
+    val currentMedia by playerController.currentMedia.collectAsStateWithLifecycle()
+    val isPlaying by playerController.isPlaying.collectAsStateWithLifecycle()
+    val currentPosition by playerController.currentPosition.collectAsStateWithLifecycle()
+    val duration by playerController.duration.collectAsStateWithLifecycle()
+    val isShuffle by playerController.isShuffle.collectAsStateWithLifecycle()
+    val repeatMode by playerController.repeatMode.collectAsStateWithLifecycle()
+    val speed by playerController.speed.collectAsStateWithLifecycle()
+    val issue by playerController.issue.collectAsStateWithLifecycle()
+    val tracks by playerController.tracks.collectAsStateWithLifecycle()
+    val diagnostics by playerController.diagnostics.collectAsStateWithLifecycle()
+    val timerRemaining by
+        playerController.sleepTimerRemainingSeconds.collectAsStateWithLifecycle()
 
-    var showEqSheet by remember { mutableStateOf(false) }
     var showQueueSheet by remember { mutableStateOf(false) }
-    var showSleepTimer by remember { mutableStateOf(false) }
     var showSpeedSheet by remember { mutableStateOf(false) }
+    var showSleepTimer by remember { mutableStateOf(false) }
+    var showDiagnostics by remember { mutableStateOf(false) }
 
-    // Vinyl rotation animation
-    val infiniteTransition = rememberInfiniteTransition(label = "vinyl")
-    val vinylRotation by infiniteTransition.animateFloat(
-        initialValue = 0f, targetValue = 360f,
-        animationSpec = infiniteRepeatable(animation = tween(12000, easing = LinearEasing)),
-        label = "vinyl_rotate"
+    val infiniteTransition = rememberInfiniteTransition(label = "album-art")
+    val albumRotation by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(12_000, easing = LinearEasing)),
+        label = "album-art-rotation"
     )
 
     Box(
-        modifier = Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(
-                MaterialTheme.colorScheme.surfaceContainer,
-                MaterialTheme.colorScheme.surface
-            )))
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.surfaceContainer,
+                        MaterialTheme.colorScheme.surface
+                    )
+                )
+            )
     ) {
         Column(
-            Modifier
+            modifier = Modifier
                 .fillMaxSize()
                 .systemBarsPadding()
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top bar
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.Default.KeyboardArrowDown, null) }
-                Spacer(Modifier.weight(1f))
-                Text("Now Playing", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = { showQueueSheet = true }) { Icon(Icons.Default.QueueMusic, null) }
-            }
-
-            Spacer(Modifier.height(24.dp))
-
-            // Album Art (vinyl disc effect)
-            Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
-                // Vinyl disc
-                Box(
-                    Modifier.size(260.dp).clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .rotate(if (isPlaying) vinylRotation else vinylRotation)
-                ) {
-                    currentMedia?.albumArtUri?.let { uri ->
-                        AsyncImage(model = uri, contentDescription = null,
-                            modifier = Modifier.fillMaxSize().clip(CircleShape),
-                            contentScale = ContentScale.Crop)
-                    } ?: Icon(Icons.Default.MusicNote, null, Modifier.size(80.dp).align(Alignment.Center),
-                        tint = MaterialTheme.colorScheme.primary)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.Default.KeyboardArrowDown, "Collapse player")
                 }
-                // Center hole
-                Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface))
-                Box(Modifier.size(12.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(0.4f)))
+                Spacer(Modifier.weight(1f))
+                Text("Now playing", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = { showDiagnostics = true }) {
+                    Icon(Icons.Default.Info, "Playback details")
+                }
+                IconButton(onClick = { showQueueSheet = true }) {
+                    Icon(Icons.AutoMirrored.Filled.QueueMusic, "Open play queue")
+                }
             }
 
-            Spacer(Modifier.height(32.dp))
+            issue?.let {
+                ListItem(
+                    headlineContent = { Text(it.userMessage) },
+                    supportingContent = { Text(it.code, fontSize = 11.sp) },
+                    trailingContent = {
+                        Row {
+                            if (it.retryable) {
+                                TextButton(onClick = playerController::retry) {
+                                    Text("Try again")
+                                }
+                            }
+                            TextButton(onClick = playerController::clearIssue) {
+                                Text("Dismiss")
+                            }
+                        }
+                    }
+                )
+            }
 
-            // Title & Artist
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    currentMedia?.title ?: "No song selected",
-                    fontWeight = FontWeight.Bold, fontSize = 20.sp,
-                    textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis
+            Spacer(Modifier.height(20.dp))
+            Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(260.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .rotate(if (isPlaying) albumRotation else 0f)
+                ) {
+                    val artwork = currentMedia?.albumArtUri
+                    if (artwork != null) {
+                        AsyncImage(
+                            model = artwork,
+                            contentDescription = "Album artwork",
+                            modifier = Modifier.fillMaxSize().clip(CircleShape),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Icon(
+                            Icons.Default.MusicNote,
+                            contentDescription = null,
+                            modifier = Modifier.size(80.dp).align(Alignment.Center),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface)
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    currentMedia?.artist ?: "—",
-                    fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(4.dp))
-                // HiRes / Lossless badge
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    currentMedia?.let { m ->
-                        if (m.isHiRes) AssistChip(onClick = {}, label = { Text("Hi-Res", fontSize = 10.sp) }, modifier = Modifier.height(24.dp))
-                        else if (m.isLossless) AssistChip(onClick = {}, label = { Text("Lossless", fontSize = 10.sp) }, modifier = Modifier.height(24.dp))
-                        if (m.format.isNotEmpty()) SuggestionChip(onClick = {}, label = { Text(m.format, fontSize = 10.sp) }, modifier = Modifier.height(24.dp))
+            }
+
+            Spacer(Modifier.height(28.dp))
+            Text(
+                text = currentMedia?.title ?: "No media selected",
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = currentMedia?.artist ?: "Open a file or choose something from Library",
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                currentMedia?.let { media ->
+                    if (media.isLossless) {
+                        AssistChip(
+                            onClick = {},
+                            label = { Text("Lossless source", fontSize = 10.sp) },
+                            modifier = Modifier.height(28.dp)
+                        )
+                    }
+                    if (media.format != "Unknown") {
+                        SuggestionChip(
+                            onClick = {},
+                            label = { Text(media.format, fontSize = 10.sp) },
+                            modifier = Modifier.height(28.dp)
+                        )
                     }
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
-
-            // Seek bar
+            Spacer(Modifier.height(16.dp))
             Column(Modifier.fillMaxWidth()) {
                 Slider(
-                    value = if (duration > 0) currentPos.toFloat() / duration else 0f,
-                    onValueChange = { playerController.seekTo((it * duration).toLong()) },
-                    modifier = Modifier.fillMaxWidth()
+                    value = if (duration > 0L) {
+                        (currentPosition.toFloat() / duration).coerceIn(0f, 1f)
+                    } else {
+                        0f
+                    },
+                    onValueChange = {
+                        if (duration > 0L) playerController.seekTo((it * duration).toLong())
+                    }
                 )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(formatDuration(currentPos), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(formatDuration(duration), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(formatDuration(currentPosition), fontSize = 12.sp)
+                    Text(formatDuration(duration), fontSize = 12.sp)
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
-
-            // Main controls
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                // Shuffle
-                IconButton(onClick = { playerController.toggleShuffle() }) {
-                    Icon(Icons.Default.Shuffle, null,
-                        tint = if (isShuffle) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = playerController::toggleShuffle) {
+                    Icon(
+                        Icons.Default.Shuffle,
+                        "Shuffle",
+                        tint = if (isShuffle) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
+                    )
                 }
-                // Previous
-                IconButton(onClick = { playerController.skipPrevious() }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.SkipPrevious, null, modifier = Modifier.size(32.dp))
+                IconButton(
+                    onClick = playerController::skipPrevious,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(Icons.Default.SkipPrevious, "Previous", Modifier.size(32.dp))
                 }
-                // Play / Pause
                 FloatingActionButton(
-                    onClick = { playerController.togglePlayPause() },
-                    modifier = Modifier.size(64.dp),
-                    containerColor = MaterialTheme.colorScheme.primary
+                    onClick = playerController::togglePlayPause,
+                    modifier = Modifier.size(64.dp)
                 ) {
                     Icon(
                         if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        null, modifier = Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onPrimary
+                        if (isPlaying) "Pause" else "Play",
+                        modifier = Modifier.size(32.dp)
                     )
                 }
-                // Next
-                IconButton(onClick = { playerController.skipNext() }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.SkipNext, null, modifier = Modifier.size(32.dp))
+                IconButton(
+                    onClick = playerController::skipNext,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(Icons.Default.SkipNext, "Next", Modifier.size(32.dp))
                 }
-                // Repeat
-                IconButton(onClick = { playerController.cycleRepeat() }) {
+                IconButton(onClick = playerController::cycleRepeat) {
                     Icon(
-                        when (repeatMode) {
-                            RepeatMode.ONE -> Icons.Default.RepeatOne
-                            else -> Icons.Default.Repeat
+                        if (repeatMode == RepeatMode.ONE) {
+                            Icons.Default.RepeatOne
+                        } else {
+                            Icons.Default.Repeat
                         },
-                        null,
-                        tint = if (repeatMode != RepeatMode.NONE) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        "Repeat mode",
+                        tint = if (repeatMode != RepeatMode.NONE) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
                     )
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
-
-            // Secondary controls
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { showEqSheet = true }) {
-                    Icon(Icons.Default.Equalizer, null, tint = MaterialTheme.colorScheme.primary)
-                }
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 TextButton(onClick = { showSpeedSheet = true }) {
-                    Text("${speed}×", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text("${speed}×")
                 }
-                IconButton(onClick = { showSleepTimer = true }) {
-                    Icon(Icons.Default.Timer, null)
-                }
-                IconButton(onClick = { /* lyrics */ }) {
-                    Icon(Icons.Default.Lyrics, null)
+                TextButton(onClick = { showSleepTimer = true }) {
+                    Icon(Icons.Default.Timer, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        timerRemaining?.let(::formatRemainingTime) ?: "Sleep timer"
+                    )
                 }
             }
         }
     }
 
-    // Equalizer Bottom Sheet
-    if (showEqSheet) {
-        ModalBottomSheet(onDismissRequest = { showEqSheet = false }) {
-            EqualizerSheetContent(playerController)
-        }
-    }
-
-    // Queue Bottom Sheet
     if (showQueueSheet) {
         ModalBottomSheet(onDismissRequest = { showQueueSheet = false }) {
             QueueSheetContent(playerController) { showQueueSheet = false }
         }
     }
-
-    // Speed Bottom Sheet
     if (showSpeedSheet) {
         ModalBottomSheet(onDismissRequest = { showSpeedSheet = false }) {
-            SpeedSheetContent(speed) { s ->
-                playerController.setSpeed(s)
+            SpeedSheetContent(speed) {
+                playerController.setSpeed(it)
                 showSpeedSheet = false
             }
         }
     }
-
-    // Sleep Timer
     if (showSleepTimer) {
-        SleepTimerDialog(onDismiss = { showSleepTimer = false }, onSet = { showSleepTimer = false })
-    }
-}
-
-@Composable
-fun EqualizerSheetContent(controller: AudioPlayerController) {
-    val bandLevels by controller.bandLevels.collectAsState()
-    val bands = listOf("60Hz", "230Hz", "910Hz", "3.6kHz", "14kHz")
-    var bassBoost by remember { mutableStateOf(0f) }
-    var virtualizer by remember { mutableStateOf(0f) }
-
-    Column(Modifier.padding(16.dp).navigationBarsPadding()) {
-        Text("Equalizer", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        Spacer(Modifier.height(16.dp))
-
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            bands.forEachIndexed { idx, label ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("+${bandLevels.getOrElse(idx){0} / 100}dB", fontSize = 10.sp)
-                    Slider(
-                        value = bandLevels.getOrElse(idx) { 0 }.toFloat(),
-                        onValueChange = { controller.setBandLevel(idx.toShort(), it.toInt().toShort()) },
-                        valueRange = -1500f..1500f,
-                        modifier = Modifier.height(120.dp).width(40.dp),
-                        steps = 29
-                    )
-                    Text(label, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+        SleepTimerDialog(
+            hasActiveTimer = timerRemaining != null,
+            onDismiss = { showSleepTimer = false },
+            onSet = {
+                playerController.setSleepTimer(it)
+                showSleepTimer = false
+            },
+            onCancelTimer = {
+                playerController.cancelSleepTimer()
+                showSleepTimer = false
             }
+        )
+    }
+    if (showDiagnostics) {
+        ModalBottomSheet(onDismissRequest = { showDiagnostics = false }) {
+            PlaybackDiagnosticsSheet(
+                item = currentMedia,
+                tracks = tracks,
+                diagnostics = diagnostics,
+                onDismiss = { showDiagnostics = false }
+            )
         }
-
-        Spacer(Modifier.height(16.dp))
-        Text("Bass Boost", fontWeight = FontWeight.Medium)
-        Slider(value = bassBoost, onValueChange = { bassBoost = it; controller.setBassBoostStrength((it * 1000).toInt().toShort()) }, valueRange = 0f..1f)
-        Text("Virtualizer (Surround)", fontWeight = FontWeight.Medium)
-        Slider(value = virtualizer, onValueChange = { virtualizer = it; controller.setVirtualizerStrength((it * 1000).toInt().toShort()) }, valueRange = 0f..1f)
-        Spacer(Modifier.height(24.dp))
     }
 }
 
 @Composable
-fun QueueSheetContent(controller: AudioPlayerController, onDismiss: () -> Unit) {
-    val queue by controller.queue.collectAsState()
-    val current by controller.currentMedia.collectAsState()
-
-    Column(Modifier.padding(16.dp)) {
-        Text("Play Queue (${queue.size} songs)", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        Spacer(Modifier.height(8.dp))
-        LazyColumn(Modifier.heightIn(max = 400.dp)) {
-            items(queue, key = { it.id }) { item ->
+private fun QueueSheetContent(
+    controller: AudioPlayerController,
+    onDismiss: () -> Unit
+) {
+    val queue by controller.queue.collectAsStateWithLifecycle()
+    val current by controller.currentMedia.collectAsStateWithLifecycle()
+    Column(Modifier.padding(16.dp).navigationBarsPadding()) {
+        Text("Play queue (${queue.size})", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        LazyColumn(Modifier.heightIn(max = 420.dp)) {
+            items(queue.size, key = { queue[it].id }) { index ->
+                val item = queue[index]
                 ListItem(
-                    modifier = Modifier.clickable { controller.playItem(item); onDismiss() },
-                    headlineContent = { Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        fontWeight = if (item.id == current?.id) FontWeight.Bold else FontWeight.Normal,
-                        color = if (item.id == current?.id) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) },
+                    modifier = Modifier.clickable {
+                        controller.selectQueueIndex(index)
+                        onDismiss()
+                    },
+                    headlineContent = {
+                        Text(
+                            item.title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            fontWeight = if (item.id == current?.id) {
+                                FontWeight.Bold
+                            } else {
+                                FontWeight.Normal
+                            }
+                        )
+                    },
                     supportingContent = { Text(item.artist, fontSize = 12.sp) },
                     leadingContent = {
-                        if (item.id == current?.id) Icon(Icons.Default.VolumeUp, null, tint = MaterialTheme.colorScheme.primary)
-                        else Icon(Icons.Default.MusicNote, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(
+                            if (item.id == current?.id) {
+                                Icons.AutoMirrored.Filled.VolumeUp
+                            } else {
+                                Icons.Default.MusicNote
+                            },
+                            contentDescription = null
+                        )
                     },
                     trailingContent = { Text(formatDuration(item.durationMs), fontSize = 11.sp) }
                 )
-                HorizontalDivider(thickness = 0.5.dp)
+                HorizontalDivider()
             }
         }
-        Spacer(Modifier.height(8.dp))
     }
 }
 
 @Composable
-fun SpeedSheetContent(currentSpeed: Float, onSelect: (Float) -> Unit) {
-    val speeds = listOf(0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f, 3.0f)
+private fun SpeedSheetContent(
+    currentSpeed: Float,
+    onSelect: (Float) -> Unit
+) {
+    val speeds = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
     Column(Modifier.padding(16.dp).navigationBarsPadding()) {
-        Text("Playback Speed", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        Spacer(Modifier.height(8.dp))
-        speeds.forEach { s ->
+        Text("Playback speed", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        speeds.forEach { speed ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onSelect(s) }.padding(vertical = 12.dp, horizontal = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { onSelect(speed) }
+                    .padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RadioButton(selected = s == currentSpeed, onClick = { onSelect(s) })
-                Spacer(Modifier.width(8.dp))
-                Text("${s}×", fontWeight = if (s == currentSpeed) FontWeight.Bold else FontWeight.Normal,
-                    color = if (s == currentSpeed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                RadioButton(
+                    selected = speed == currentSpeed,
+                    onClick = { onSelect(speed) }
+                )
+                Text("${speed}×")
             }
         }
-        Spacer(Modifier.height(16.dp))
     }
 }
 
 @Composable
-fun SleepTimerDialog(onDismiss: () -> Unit, onSet: (Int) -> Unit) {
-    val options = listOf(5, 10, 15, 20, 30, 45, 60, 90, 120)
+private fun SleepTimerDialog(
+    hasActiveTimer: Boolean,
+    onDismiss: () -> Unit,
+    onSet: (Int) -> Unit,
+    onCancelTimer: () -> Unit
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Sleep Timer") },
+        title = { Text("Sleep timer") },
         text = {
             Column {
-                options.forEach { mins ->
-                    TextButton(onClick = { onSet(mins); onDismiss() }, Modifier.fillMaxWidth()) {
-                        Text("$mins minutes")
+                listOf(5, 10, 15, 30, 45, 60, 90).forEach { minutes ->
+                    TextButton(
+                        onClick = { onSet(minutes) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("$minutes minutes")
+                    }
+                }
+                if (hasActiveTimer) {
+                    OutlinedButton(
+                        onClick = onCancelTimer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Cancel active timer")
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        }
     )
 }
+
+private fun formatRemainingTime(seconds: Long): String =
+    "%d:%02d".format(seconds / 60, seconds % 60)

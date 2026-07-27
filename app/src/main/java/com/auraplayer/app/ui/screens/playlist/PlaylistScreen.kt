@@ -9,6 +9,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,11 +20,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.auraplayer.app.data.local.entity.MediaItemEntity
 import com.auraplayer.app.data.local.entity.PlaylistEntity
@@ -36,8 +43,8 @@ fun PlaylistScreen(
     onPlaySong: (MediaItemEntity, List<MediaItemEntity>) -> Unit,
     vm: LibraryViewModel = hiltViewModel()
 ) {
-    val playlists by vm.playlists.collectAsState()
-    val allAudio by vm.allAudio.collectAsState()
+    val playlists by vm.playlists.collectAsStateWithLifecycle()
+    val allAudio by vm.allAudio.collectAsStateWithLifecycle()
 
     var showCreate by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
@@ -51,7 +58,8 @@ fun PlaylistScreen(
     // ── Playlist detail view ──────────────────────────────────────────────
     if (openedPlaylist != null) {
         val pl = openedPlaylist!!
-        val playlistSongs by vm.getPlaylistSongs(pl.playlistId).collectAsState(emptyList())
+        val playlistSongs by vm.getPlaylistSongs(pl.playlistId)
+            .collectAsStateWithLifecycle(emptyList())
 
         Scaffold(
             topBar = {
@@ -65,7 +73,7 @@ fun PlaylistScreen(
                     },
                     navigationIcon = {
                         IconButton(onClick = { openedPlaylist = null }) {
-                            Icon(Icons.Default.ArrowBack, null)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
                         }
                     },
                     actions = {
@@ -78,7 +86,10 @@ fun PlaylistScreen(
                             }
                         }
                         IconButton(onClick = { showAddSongDialog = true }) {
-                            Icon(Icons.Default.PlaylistAdd, null)
+                            Icon(
+                                Icons.AutoMirrored.Filled.PlaylistAdd,
+                                "Add songs"
+                            )
                         }
                     }
                 )
@@ -140,7 +151,7 @@ fun PlaylistScreen(
                                 val alreadyAdded = song.id in addedIds
                                 ListItem(
                                     modifier = Modifier.clickable(enabled = !alreadyAdded) {
-                                        vm.addToPlaylist(pl.playlistId, song.id, playlistSongs.size)
+                                        vm.addToPlaylist(pl.playlistId, song.id)
                                     },
                                     headlineContent = {
                                         Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -206,7 +217,10 @@ fun PlaylistScreen(
                 item {
                     Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Default.QueueMusic, null, Modifier.size(64.dp),
+                            Icon(
+                                Icons.AutoMirrored.Filled.QueueMusic,
+                                null,
+                                Modifier.size(64.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.3f))
                             Spacer(Modifier.height(12.dp))
                             Text("No playlists yet", color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
@@ -301,15 +315,24 @@ fun PlaylistItem(
     onDelete: () -> Unit
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val createdDate = remember(playlist.createdDateMs, configuration) {
+        android.text.format.DateFormat.getMediumDateFormat(context)
+            .format(java.util.Date(playlist.createdDateMs))
+    }
     ListItem(
         modifier = Modifier.clickable(onClick = onOpen),
         headlineContent = { Text(playlist.name, fontWeight = FontWeight.Medium) },
         supportingContent = {
-            Text("Created ${java.text.SimpleDateFormat("MMM d, yyyy", java.util.Locale.getDefault()).format(java.util.Date(playlist.createdDateMs))}")
+            Text("Created $createdDate")
         },
         leadingContent = {
             Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.primaryContainer)) {
-                Icon(Icons.Default.PlaylistPlay, null, Modifier.size(28.dp).align(Alignment.Center),
+                Icon(
+                    Icons.AutoMirrored.Filled.PlaylistPlay,
+                    null,
+                    Modifier.size(28.dp).align(Alignment.Center),
                     tint = MaterialTheme.colorScheme.primary)
             }
         },

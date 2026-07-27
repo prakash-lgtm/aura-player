@@ -1,5 +1,11 @@
 # Part 11 — Implementation and Repair Roadmap
 
+> Status update: the repository implementation phases in this roadmap were
+> completed on 2026-07-27. Physical-device, media-corpus, independent security,
+> owner signing, and Play Console gates cannot be completed from the source
+> workspace. Their exact handoff order is in
+> [Part 17](17-release-handoff-checklist.md).
+
 ## 1. Roadmap rules
 
 - Complete phases in order unless a dependency is explicitly recorded.
@@ -210,4 +216,3 @@ Each pull request should include:
 - Permission, privacy, database, binary size, and licensing impact.
 - Documentation update.
 - Rollback note for schema/engine changes.
-

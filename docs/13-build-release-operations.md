@@ -1,6 +1,12 @@
 # Part 13 — Build, Release, and Operations
 
-## 1. Current build status
+> Implementation update: the checked-in wrapper and build pipeline have been
+> repaired. Debug APK and unsigned release AAB generation, unit tests,
+> instrumented-test compilation, release lint, R8, and resource shrinking now
+> pass. Owner signing and physical-device/Play validation remain release gates.
+> See [Part 16](16-implementation-completion-report.md).
+
+## 1. Original build status (pre-repair baseline)
 
 The repository cannot currently build through its checked-in wrapper because:
 
@@ -256,4 +262,3 @@ Do not collect a user’s media library inventory for analytics.
 - Google Play target SDK: https://developer.android.com/google/play/requirements/target-sdk
 - Google Play app verification: https://support.google.com/googleplay/android-developer/answer/2992033
 - Android developer verification: https://support.google.com/android-developer-console/answer/16561738
-
